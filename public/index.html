@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dukkan Commerce API</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a222c; --line:#2b3745; --text:#e8eef4; --muted:#93a5b5; --accent:#e0a458; --accent2:#4cc2a5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:48px 24px 24px; max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 8px; font-size:2.2rem; letter-spacing:-.02em; }
+  h1 .ar { color:var(--accent); }
+  p.lede { color:var(--muted); max-width:640px; line-height:1.6; margin:0; }
+  main { max-width:960px; margin:0 auto; padding:0 24px 64px; display:grid; gap:24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; }
+  h2 { margin:0 0 16px; font-size:1.1rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+  .product { border:1px solid var(--line); border-radius:10px; padding:16px; background:#141c25; }
+  .product h3 { margin:0 0 6px; font-size:1rem; }
+  .product .cat { color:var(--accent2); font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; }
+  .product p { color:var(--muted); font-size:.9rem; line-height:1.5; margin:8px 0; }
+  .price { font-weight:700; color:var(--accent); }
+  .stock { color:var(--muted); font-size:.85rem; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  td, th { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.88em; color:var(--accent2); }
+  .method { font-weight:700; color:var(--accent); }
+  pre { background:#0b0f14; border:1px solid var(--line); border-radius:10px; padding:16px; overflow:auto; font-size:.85rem; line-height:1.55; }
+  a { color:var(--accent2); }
+  footer { max-width:960px; margin:0 auto; padding:0 24px 48px; color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="ar">دُكّان</span> Dukkan Commerce API</h1>
+  <p class="lede">A commerce backend built on the Node.js standard library alone: JWT
+  authentication, role-based access control, inventory-safe checkout and idempotent
+  orders. This page is served by the API itself; the catalogue below is live data
+  from <code>GET /api/products</code>.</p>
+</header>
+<main>
+  <section>
+    <h2>Live catalogue</h2>
+    <div class="grid" id="products"><p class="stock">Loading products...</p></div>
+  </section>
+
+  <section>
+    <h2>Try it</h2>
+    <pre>curl -X POST http://localhost:3000/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"customer@dukkan.example","password":"Customer123!"}'
+
+# then, with the returned token:
+curl -X POST http://localhost:3000/api/orders \
+  -H "Authorization: Bearer &lt;token&gt;" \
+  -H 'Idempotency-Key: checkout-0001' \
+  -H 'Content-Type: application/json' -d '{}'</pre>
+    <p class="stock">Demo accounts: <code>admin@dukkan.example / Admin123!</code> and
+    <code>customer@dukkan.example / Customer123!</code>. Full contract:
+    <a href="/openapi.json">/openapi.json</a> (OpenAPI 3.0).</p>
+  </section>
+
+  <section>
+    <h2>Endpoints</h2>
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Access</th><th>Purpose</th></tr>
+      <tr><td class="method">POST</td><td><code>/api/auth/register</code></td><td>public</td><td>Create a customer account</td></tr>
+      <tr><td class="method">POST</td><td><code>/api/auth/login</code></td><td>public</td><td>Log in, receive a JWT</td></tr>
+      <tr><td class="method">GET</td><td><code>/api/products?search=&amp;page=&amp;limit=</code></td><td>public</td><td>Search + paginate the catalogue</td></tr>
+      <tr><td class="method">POST / PUT / DELETE</td><td><code>/api/products[/:id]</code></td><td>admin</td><td>Manage products</td></tr>
+      <tr><td class="method">GET / POST / PUT / DELETE</td><td><code>/api/cart[/items]</code></td><td>customer</td><td>Own cart</td></tr>
+      <tr><td class="method">POST</td><td><code>/api/orders</code></td><td>customer</td><td>Checkout (Idempotency-Key supported)</td></tr>
+      <tr><td class="method">GET</td><td><code>/api/orders[/:id]</code></td><td>owner / admin</td><td>Order history</td></tr>
+      <tr><td class="method">PATCH</td><td><code>/api/orders/:id/status</code></td><td>admin / owner-cancel</td><td>pending &rarr; paid &rarr; shipped &rarr; delivered, or cancel</td></tr>
+    </table>
+  </section>
+</main>
+<footer>Built by Muhammad Ali &middot; MIT License &middot; Node.js standard library only, zero dependencies.</footer>
+<script>
+  function money(cents) { return 'EGP ' + (cents / 100).toFixed(2); }
+  fetch('/api/products?limit=100')
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var el = document.getElementById('products');
+      el.innerHTML = data.items.map(function (p) {
+        return '<article class="product"><span class="cat">' + p.category + '</span>' +
+          '<h3>' + p.name + '</h3><p>' + p.description + '</p>' +
+          '<span class="price">' + money(p.priceCents) + '</span> ' +
+          '<span class="stock">&middot; ' + p.stock + ' in stock</span></article>';
+      }).join('');
+    })
+    .catch(function () {
+      document.getElementById('products').innerHTML = '<p class="stock">Could not load products.</p>';
+    });
+</script>
+</body>
+</html>
